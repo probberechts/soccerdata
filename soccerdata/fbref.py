@@ -453,14 +453,7 @@ class FBref(BaseSeleniumReader):
             df_table["Time"] = [
                 x.get("csk", None) for x in html_table.xpath(".//td[@data-stat='start_time']")
             ]
-            df_table["Match Report"] = [
-                (
-                    mlink.xpath("./a/@href")[0]
-                    if mlink.xpath("./a") and mlink.xpath("./a")[0].text == "Match Report"
-                    else None
-                )
-                for mlink in html_table.xpath(".//td[@data-stat='match_report']")
-            ]
+            df_table["Match Report"] = _match_report_links(html_table)
             nb_levels = df_table.columns.nlevels
             if nb_levels == 2:
                 df_table = df_table.drop(["Match Report", "Time"], axis=1, level=1)
@@ -645,14 +638,7 @@ class FBref(BaseSeleniumReader):
             tree = html.parse(reader)
             html_table = tree.xpath("//table[contains(@id, 'sched')]")[0]
             df_table = _parse_table(html_table)
-            df_table["Match Report"] = [
-                (
-                    mlink.xpath("./a/@href")[0]
-                    if mlink.xpath("./a") and mlink.xpath("./a")[0].text == "Match Report"
-                    else None
-                )
-                for mlink in html_table.xpath(".//td[@data-stat='match_report']")
-            ]
+            df_table["Match Report"] = _match_report_links(html_table)
             df_table["league"] = lkey
             df_table["season"] = skey
             df_table = df_table.dropna(how="all")
@@ -1044,6 +1030,15 @@ class FBref(BaseSeleniumReader):
             "Could not retrieve page content within timeout. "
             "Possible reasons: failed CAPTCHA, IP block or network issues."
         )
+
+
+def _match_report_links(html_table: html.HtmlElement) -> list[str | None]:
+    """Return one link per match after _parse_table removes spacer and header rows."""
+    link = "./td[@data-stat='match_report']/a[normalize-space(.)='Match Report']/@href"
+    return [
+        row.xpath(f"string({link})") or None
+        for row in html_table.xpath("./tbody/tr[td] | ./tr[td]")
+    ]
 
 
 def _parse_table(html_table: html.HtmlElement) -> pd.DataFrame:

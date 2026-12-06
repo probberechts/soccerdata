@@ -91,6 +91,8 @@ source.
   https://sofifa.com/api/league to get the list of available leagues. The
   ``{region}`` corresponds to the ``nationName`` field in the JSON response. The
   ``{league name}`` corresponds to the ``value`` field.
+  Women's leagues are listed separately at
+  https://sofifa.com/api/league?gender=1.
 
 **FBref**
   Go to https://fbref.com/en/comps/ and take the value in the ``Competition

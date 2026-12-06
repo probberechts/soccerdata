@@ -100,22 +100,43 @@ class SoFIFA(BaseSeleniumReader):
         -------
         pd.DataFrame
         """
-        # read home page (overview)
-        filepath = self.data_dir / "leagues.json"
-        urlmask = SO_FIFA_API + "/api/league"
-        reader = self.get(urlmask, filepath)
-        response = json.load(reader)
+        return self._read_leagues().drop(columns="gender")
 
-        # extract league links
-        leagues = []
-        for node in response["data"]:
-            for child in node["childs"]:
-                leagues.append(
-                    {
-                        "league_id": child["id"],
-                        "league": f"[{child['nationName']}] {child['value']}",
-                    }
-                )
+    def _read_leagues(self) -> pd.DataFrame:
+        """Retrieve selected leagues, with a flag for women's leagues.
+
+        SoFIFA only lists women's leagues when ``gender=1`` is requested. That
+        list is only retrieved if a selected league is not a men's league.
+
+        Returns
+        -------
+        pd.DataFrame
+            The selected leagues, with a "gender" column that is 1 for
+            women's leagues and 0 otherwise.
+        """
+        sources = [
+            ("leagues.json", SO_FIFA_API + "/api/league"),
+            ("leagues_women.json", SO_FIFA_API + "/api/league?gender=1"),
+        ]
+        leagues: list[dict] = []
+        for gender, (filename, url) in enumerate(sources):
+            found = {league["league"] for league in leagues}
+            if gender == 1 and set(self._selected_leagues.values()) <= found:
+                break
+            # read home page (overview)
+            reader = self.get(url, self.data_dir / filename)
+            response = json.load(reader)
+
+            # extract league links
+            for node in response["data"]:
+                for child in node["childs"]:
+                    leagues.append(
+                        {
+                            "league_id": child["id"],
+                            "league": f"[{child['nationName']}] {child['value']}",
+                            "gender": gender,
+                        }
+                    )
         return (
             pd.DataFrame(leagues)
             .pipe(self._translate_league)
@@ -181,7 +202,7 @@ class SoFIFA(BaseSeleniumReader):
         filemask = "teams_{}_{}.html"
 
         # get league IDs
-        leagues = self.read_leagues()
+        leagues = self._read_leagues()
 
         # collect teams
         teams = []
@@ -198,6 +219,8 @@ class SoFIFA(BaseSeleniumReader):
             # read html page (league overview)
             filepath = self.data_dir / filemask.format(league_id, version_id)
             url = urlmask.format(league_id, version_id)
+            if league["gender"] == 1:
+                url += "&gender=1"
             reader = self.get(url, filepath)
 
             # extract team links
@@ -334,7 +357,7 @@ class SoFIFA(BaseSeleniumReader):
         filemask = "teams_{}_{}.html"
 
         # get league IDs
-        leagues = self.read_leagues()
+        leagues = self._read_leagues()
 
         # collect teams
         teams = []
@@ -351,6 +374,8 @@ class SoFIFA(BaseSeleniumReader):
             # read html page (league overview)
             filepath = self.data_dir / filemask.format(league_id, version_id)
             url = urlmask.format(league_id, version_id)
+            if league["gender"] == 1:
+                url += "&gender=1"
             reader = self.get(url, filepath)
 
             # extract team links

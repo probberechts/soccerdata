@@ -23,7 +23,8 @@ ClubElo
 
       from soccerdata import ClubElo
 
-    Team's relative strengths as Elo ratings, for most European leagues. Recalculated after every round, includes history.
+    Team's relative strengths as Elo ratings, for clubs worldwide. Recalculated after every round, includes history
+    since 2023.
 
 -----
 

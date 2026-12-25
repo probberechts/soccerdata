@@ -32,12 +32,12 @@ def _capture_cache_filepath(
 @pytest.mark.parametrize(
     ("team", "expected_filename"),
     [
-        ("Bodø/Glimt", "Bodo%2FGlimt.csv"),
-        ("Bodø%2FGlimt", "Bodo%252FGlimt.csv"),
-        ("A/B", "A%2FB.csv"),
-        ("A\\B", "A%5CB.csv"),
-        ("A:B", "A%3AB.csv"),
-        ("Marseille", "Marseille.csv"),
+        ("Bodø/Glimt", "Bodo%2FGlimt.html"),
+        ("Bodø%2FGlimt", "Bodo%252FGlimt.html"),
+        ("A/B", "A%2FB.html"),
+        ("A\\B", "A%5CB.html"),
+        ("A:B", "A%3AB.html"),
+        ("Marseille", "Marseille.html"),
     ],
 )
 def test_clubelo_read_team_history_escapes_unsafe_characters_in_cache_filename(
